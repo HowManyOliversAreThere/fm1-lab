@@ -199,6 +199,7 @@ export class Synth {
       }
       this.clock += n;
     }
+    for (let i = 0; i < N; i++) L[i] += 1e-9; // keeps effect tails out of the very small numbers that slow a CPU down
     R.set(L);
     for (const f of this.p.fx.order) if (this.p.fx[f].on) this.fx(f, L, R, N);
     for (let i = 0; i < N; i++) { L[i] = Math.tanh(L[i] * 1.3); R[i] = Math.tanh(R[i] * 1.3); }

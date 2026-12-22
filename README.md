@@ -4,6 +4,7 @@ Interactive FM synthesis lessons for the M-VAVE FM-1. Installs as an app and run
 
 - **Learn:** 14 lessons with live sound, checked exercises and the matching FM-1 buttons
 - **FM-1:** a simulated FM-1 panel with a guided run for every lesson
+- **Real firmware:** M-VAVE’s V15 firmware running on fm1-emu (see `fm1/README.md`)
 - **Lab:** a six-operator synth with 32 algorithms, effects, arpeggiator, sequencer, and DX7 `.syx` import and export
 - **Ears:** match a hidden sound
 - **FM-1 guide:** controls and menus

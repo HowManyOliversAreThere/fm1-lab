@@ -9,8 +9,11 @@ const js = standalone => esbuild.build({
 }).then(r => r.outputFiles[0].text);
 const css = (await esbuild.build({ entryPoints: ['src/style.css'], bundle: true, minify: true, write: false, loader: { '.woff': 'dataurl' } })).outputFiles[0].text;
 const raw = await js(false), html = readFileSync('index.html', 'utf8');
-const hash = createHash('sha256').update(raw + css + html + readFileSync('manifest.webmanifest')).digest('hex').slice(0, 10);
-const stamp = t => t.replace('@@VERSION@@', hash).replace('@@BUILT@@', new Date().toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' }));
+// The emulator and firmware are cached apart from the app, under their own version.
+const real = createHash('sha256'); for (const f of ['fm1_web.wasm', 'worklet.js', 'FM-1_015.fwsc']) real.update(readFileSync('fm1/' + f));
+const realHash = real.digest('hex').slice(0, 10);
+const hash = createHash('sha256').update(raw + realHash + css + html + readFileSync('manifest.webmanifest')).digest('hex').slice(0, 10);
+const stamp = t => t.replaceAll('@@REAL@@', realHash).replace('@@VERSION@@', hash).replace('@@BUILT@@', new Date().toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' }));
 const app = stamp(raw);
 writeFileSync('app.js', app); writeFileSync('style.css', css); writeFileSync('version.json', JSON.stringify({ version: hash }));
 writeFileSync('sw.js', readFileSync('src/sw.js', 'utf8').replaceAll('__HASH__', hash));

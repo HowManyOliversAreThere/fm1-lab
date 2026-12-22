@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, type ReactNode } from 'react';
 import { ALGS, opHz, opRatio, WAVES, type Op, type Patch } from './patch';
 import { rateOct, units } from './dsp';
-import { analyser, edit, get, noteOff, noteOn, playRiff, setOctave, start, useStore, RIFFS, state } from './audio';
+import { analyser, edit, getSmooth, setSmooth, get, noteOff, noteOn, playRiff, setOctave, start, useStore, RIFFS, state } from './audio';
 
 export const Car = ({ children = 'carrier' }: { children?: ReactNode }) => <b className="car">{children}</b>;
 export const Mod = ({ children = 'modulator' }: { children?: ReactNode }) => <b className="mod">{children}</b>;
@@ -25,6 +25,10 @@ export const Toggle = ({ label, on, set }: { label: string; on: boolean; set: (b
   <button className="toggle" role="switch" aria-checked={on} onClick={() => set(!on)}><i />{label}</button>;
 export const Play = ({ riff = 'note', children }: { riff?: string; children: ReactNode }) => <button className="play" onClick={() => void playRiff(RIFFS[riff])}>{children}</button>;
 
+export function SoundPick() {
+  const [v, set] = React.useState(getSmooth());
+  return <><Pick label="If the sound crackles" value={v} options={['Quickest', 'Smoother', 'Smoothest']} on={x => { setSmooth(x); set(x); }} /><p className="hint">Smoother settings add a little delay after each key press.</p></>;
+}
 export const ratioText = (o: Op) => (o.fixed ? `${opHz(o).toFixed(1)} Hz` : `×${+opRatio(o).toFixed(2)}`);
 
 /** Oscilloscope on top, harmonics below. */

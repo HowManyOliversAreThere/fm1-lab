@@ -20,12 +20,23 @@ export let analyser: AnalyserNode | null = null;
 let vol: GainNode | null = null, volume = 1;
 export const setVolume = (v: number) => { volume = v; if (vol) vol.gain.value = v; };
 
+const HINTS = ['interactive', 'balanced', 'playback'] as const;
+const stored = () => { try { return Math.min(2, Math.max(0, +(localStorage.getItem('fm1lab.sound') ?? 0) || 0)); } catch { return 0; } };
+let smooth = typeof localStorage === 'undefined' ? 0 : stored();
+export const hint = () => HINTS[smooth];
+export const getSmooth = () => smooth;
+/** A bigger audio buffer: less crackle, more delay. Takes effect from the next note. */
+export function setSmooth(v: number) {
+  smooth = v; try { localStorage.setItem('fm1lab.sound', `${v}`); } catch { /* private mode */ }
+  panic(); const old = ctx; ctx = null; starting = null; ready = false; analyser = null; vol = null; post = () => {}; if (old) { old.onstatechange = null; void old.close(); }
+}
+
 /** Must first be called from a tap: browsers keep audio off until then. */
 export function start(): Promise<void> {
   if (ctx) { if (ctx.state !== 'running') void ctx.resume(); return starting!; }
   try { (navigator as any).audioSession.type = 'playback'; } catch { /* older browsers */ }
   const C = window.AudioContext ?? (window as any).webkitAudioContext;
-  const c: AudioContext = ctx = new C({ latencyHint: 0 });
+  const c: AudioContext = ctx = new C({ latencyHint: hint() });
   void c.resume();
   c.onstatechange = () => set({ running: c.state === 'running' });
   const an = analyser = c.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0.6; vol = c.createGain(); vol.gain.value = volume; an.connect(vol); vol.connect(c.destination);

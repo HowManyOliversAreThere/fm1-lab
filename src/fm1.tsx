@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ARP_MODES, clone, opRatio, PRESETS, RATES, WAVES, type FxName, type Patch } from './patch';
 import { edit, get, panic, setArp, setOctave, setPatch, setRec, setSeq, setVolume, start, state, useStore, type State } from './audio';
-import { AlgoDiagram, Keyboard, Scope, isCarrier } from './ui';
+import { AlgoDiagram, SoundPick, Keyboard, Scope, isCarrier } from './ui';
 import { load, storeMine } from './panels';
 import { LESSONS } from './lessons';
+import { FmTabs } from './real';
 
 /* What the panel is showing. Sound settings live in the shared patch. */
 type Mode = 'HOME' | 'FX' | 'ENV' | 'LFO' | 'EDIT' | 'GLO' | 'ARP' | 'SEQ';
@@ -85,11 +86,11 @@ function turn(id: string, d: number) {
   params()[+id[4] - 1]?.turn(d);
 }
 
-function Knob({ id, hint, big }: { id: string; hint: boolean; big?: boolean }) {
+export function Knob({ id, hint, big, onTurn = turn }: { id: string; hint: boolean; big?: boolean; onTurn?: (id: string, d: number) => void }) {
   const [a, setA] = useState(0), p = useRef<{ x: number; y: number; acc: number } | null>(null);
-  const go = (d: number) => { if (!d) return; setA(v => v + d * 14); turn(id, d); };
-  return <div className={'knob' + (hint ? ' hint' : '')}><div role="spinbutton" tabIndex={0} aria-label={id} aria-valuenow={0} aria-valuetext={id.startsWith('KNOB') ? params()[+id[4] - 1]?.v ?? 'unused' : undefined}
-    onPointerDown={e => { e.preventDefault(); void start(); e.currentTarget.setPointerCapture(e.pointerId); p.current = { x: e.clientX, y: e.clientY, acc: 0 }; }}
+  const go = (d: number) => { if (!d) return; setA(v => v + d * 14); onTurn(id, d); };
+  return <div className={'knob' + (hint ? ' hint' : '')}><div role="spinbutton" tabIndex={0} aria-label={id} aria-valuenow={0} aria-valuetext={onTurn === turn && id.startsWith('KNOB') ? params()[+id[4] - 1]?.v ?? 'unused' : undefined}
+    onPointerDown={e => { e.preventDefault(); if (onTurn === turn) void start(); e.currentTarget.setPointerCapture(e.pointerId); p.current = { x: e.clientX, y: e.clientY, acc: 0 }; }}
     onPointerMove={e => { const q = p.current; if (!q) return; const dx = e.clientX - q.x + (q.y - e.clientY); q.x = e.clientX; q.y = e.clientY; q.acc += dx; const per = big ? 3 : 13, k = Math.trunc(q.acc / per); q.acc -= k * per; go(k); }}
     onPointerUp={() => { p.current = null; }} onPointerCancel={() => { p.current = null; }} onKeyDown={e => { const d = ({ ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 } as any)[e.key]; if (d) { e.preventDefault(); go(d); } }}
     onWheel={e => go(e.deltaY < 0 ? 1 : -1)} style={{ transform: `rotate(${a}deg)` }}><i /></div><span>{id}</span></div>;
@@ -100,7 +101,7 @@ function Btn({ id, lit, hint, blink }: { id: string; lit?: boolean; hint: boolea
     onPointerDown={() => { long.current = false; clearTimeout(t.current); t.current = window.setTimeout(() => { long.current = true; hold(id); }, 600); }} onPointerUp={() => clearTimeout(t.current)} onPointerLeave={() => clearTimeout(t.current)}
     onClick={() => { if (!long.current) { if (id === 'SAVE') say('Hold SAVE to save'); else press(id); } long.current = false; }} onContextMenu={e => e.preventDefault()}>{id}</button>;
 }
-const LABELS: Record<number, string> = { 1: 'OP1', 3: 'OP2', 5: 'OP3', 8: 'OP4', 10: 'OP5', 13: 'OP6', 15: 'PIT', 17: 'GLO', 20: 'MONO', 22: 'POLY' };
+export const LABELS: Record<number, string> = { 1: 'OP1', 3: 'OP2', 5: 'OP3', 8: 'OP4', 10: 'OP5', 13: 'OP6', 15: 'PIT', 17: 'GLO', 20: 'MONO', 22: 'POLY' };
 const SECK = [1, 3, 5, 8, 10, 13, 15, 17];
 
 function Lcd() {
@@ -158,14 +159,15 @@ export function Fm1({ guide }: { guide?: string }) {
   const B = (id: string, lit?: boolean, blink?: boolean) => <Btn key={id} id={id} lit={lit} blink={blink} hint={h === id} />, K = (id: string, big?: boolean) => <Knob key={id} id={id} hint={h === id} big={big} />;
   return <article className="fmpage"><h1 className={run ? 'sr' : ''}>FM-1 simulator</h1>
     {run ? <div className="run" role="status"><b>{les.title}</b>{i < run.steps.length ? <><p>{run.steps[i][0]}</p><span>Step {i + 1} of {run.steps.length}</span></> : <><p>Done. That’s how it works on the real one.</p><p className="ab"><a className="next cta" href={li + 1 < LESSONS.length ? `#${LESSONS[li + 1].id}` : '#ears'}>{li + 1 < LESSONS.length ? 'Next chapter' : 'Test your ears'}</a><a className="next cta alt" href="#fm1">Free play</a></p></>}</div>
-      : <p className="hint">Drag knobs up or right to turn them. Hold SAVE to save. In EDIT, the labelled keys choose operators.</p>}
+      : <><FmTabs /><p className="hint">Drag knobs up or right to turn them. Hold SAVE to save. In EDIT, the labelled keys choose operators.</p></>}
     <div className="fm1">
       <div className="fl">{K('MASTER', true)}{K('SELECT')}{K('PRESETS')}{K('ALGORITHM')}{[-1, 1].map(d => <button key={d} className={'fb' + (s.octave * d > 0 ? ' on' : '')} onPointerDown={() => oct(d, true)} onPointerUp={() => oct(d, false)} onPointerLeave={() => oct(d, false)} onKeyDown={e => { if (e.key === 'Enter') { oct(d, true); oct(d, false); } }}>{d < 0 ? 'OCT−' : 'OCT+'}</button>)}</div>
       <Lcd />
       <div className="fr"><div className="k4">{[1, 2, 3, 4].map(k => K(`KNOB${k}`, ps[k - 1]?.big))}</div>
         <div className="b6">{B('FX', g.mode === 'FX')}{B('SEL', g.grab)}{B('ENV', g.mode === 'ENV')}{B('LFO', g.mode === 'LFO')}{B('EDIT', g.mode === 'EDIT')}{B('GLO', g.mode === 'GLO')}{B('HOME')}{B('SAVE')}{B('ARP', s.arp.on)}{B('SEQ', g.seqOn)}{B('PLAY', s.seq.playing || s.rec >= 0)}{B('REC', s.rec >= 0, true)}</div></div>
     </div>
-    {run ? <p className="hint"><a href={`#${guide}`}>Back to the lesson</a></p> : <p className="hint">This follows the manual’s buttons and pages, with this app’s own sounds. Screens and some parameter positions are simplified. For M-VAVE’s real firmware running in a browser, see the <a href="https://joakimeriksson.github.io/fm1-emu/?fw=mvave-v15">fm1-emu project</a> (needs a connection).</p>}
+    {run ? <p className="hint"><a href={`#${guide}`}>Back to the lesson</a></p> : <p className="hint">This follows the manual’s buttons and pages, with this app’s own sounds. Screens and some parameter positions are simplified.</p>}
+    <SoundPick />
     <Keyboard fm={{ labels: LABELS, lit: k => g.mode === 'EDIT' && !!LABELS[k] && (SECK[g.sec] === k || (k === 20 && s.patch.mono) || (k === 22 && !s.patch.mono)), hint: h[0] === 'K' && h[1] !== 'N' ? +h.slice(1) : undefined, pick, release: () => clearTimeout(lp.current) }} />
   </article>;
 }
