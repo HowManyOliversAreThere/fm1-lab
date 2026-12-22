@@ -1,0 +1,29 @@
+# Compiles the FM-1 emulator core (MIT, github.com/joakimeriksson/fm1-emu) at a pinned commit and commits it to fm1/.
+name: Build emulator core
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/emulator.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile
+        run: |
+          rustup target add wasm32-unknown-unknown
+          git init -q /tmp/emu && cd /tmp/emu
+          git fetch -q --depth 1 https://github.com/joakimeriksson/fm1-emu c782d1ea02d02b65b957e5b54378220f407d2886 && git checkout -q FETCH_HEAD
+          export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+          export RUSTFLAGS="-Cllvm-args=-inline-threshold=2000 -Clink-arg=--export-table -Clink-arg=--growable-table"
+          cargo build --locked --release -p fm1-web --target wasm32-unknown-unknown --target-dir target/wasm
+      - name: Commit the result
+        run: |
+          mkdir -p fm1 && cp /tmp/emu/target/wasm/wasm32-unknown-unknown/release/fm1_web.wasm fm1/
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add fm1/fm1_web.wasm
+          git diff --cached --quiet || { git commit -m "Build emulator core"; git pull --rebase; git push; }
