@@ -1,0 +1,6 @@
+{
+  "name": "fm1-lab", "private": true, "type": "module",
+  "scripts": { "build": "node build.mjs", "check": "tsc --noEmit", "serve": "python3 -m http.server 8000" },
+  "dependencies": { "react": "^19.2.0", "react-dom": "^19.2.0" },
+  "devDependencies": { "@types/react": "^19.2.0", "@types/react-dom": "^19.2.0", "esbuild": "^0.28.0", "typescript": "^6.0.0" }
+}
