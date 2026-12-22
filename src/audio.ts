@@ -1,14 +1,14 @@
 import { Synth } from './dsp';
-import { clone, mk, PRESETS, type Arp, type Patch, type Seq } from './patch';
+import { clone, mk, newArp, newSeq, PRESETS, type Arp, type Patch, type Seq } from './patch';
 import { useSyncExternalStore } from 'react';
 declare const __WORKLET__: string;
 
-export interface State { patch: Patch; arp: Arp; seq: Seq; step: number; down: number[]; running: boolean; octave: number; rec: number; midi: string }
+export interface State { patch: Patch; arp: Arp; seq: Seq; step: number; down: number[]; running: boolean; octave: number; rec: number; midi: string; fixedVel: number }
 export let state: State = {
   patch: clone(PRESETS[0]),
-  arp: { on: false, mode: 0, oct: 1, rate: 3, bpm: 110, gate: 60, swing: 50, latch: false },
-  seq: { playing: false, steps: Array(16).fill(null), rate: 3, bpm: 110, gate: 60, swing: 50 },
-  step: -1, down: [], running: false, octave: 0, rec: -1, midi: '',
+  arp: newArp(),
+  seq: newSeq(),
+  step: -1, down: [], running: false, octave: 0, rec: -1, midi: '', fixedVel: 0,
 };
 const subs = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach(f => f()); };
@@ -64,14 +64,17 @@ export function edit(path: string, v: any) {
 }
 export const get = (p: Patch, path: string): any => path.split('.').reduce((o: any, k) => o[k], p);
 export const setArp = (a: Partial<Arp>) => { const arp = { ...state.arp, ...a }; set({ arp }); post({ t: 'arp', arp }); };
-export const setSeq = (a: Partial<Seq>) => { const seq = { ...state.seq, ...a }; set({ seq }); post({ t: 'seq', seq }); };
+export const setSeq = (a: Partial<Seq>) => { const seq = { ...state.seq, ...a }; if (a.steps) seq.pats = seq.pats.map((p, i) => (i === seq.pat ? a.steps! : p)); else if (a.pat !== undefined) seq.steps = seq.pats[seq.pat]; set({ seq }); post({ t: 'seq', seq }); };
 export const setOctave = (octave: number) => set({ octave: Math.max(-3, Math.min(3, octave)) });
+/** The FM-1's keys all play at one set velocity. 0 uses where you touch the key. */
+export const setFixedVel = (fixedVel: number) => set({ fixedVel });
 export const setRec = (rec: number) => set({ rec });
 export function noteOn(n: number, v = 0.8) {
+  if (state.fixedVel) v = state.fixedVel / 127;
   // Send the note before touching the screen, so drawing never delays the sound.
   if (ready && ctx?.state === 'running') post({ t: 'on', n, v }); else void start().then(() => { if (state.down.includes(n)) post({ t: 'on', n, v }); });
   if (!state.down.includes(n)) set({ down: [...state.down, n] });
-  if (state.rec >= 0) { const steps = [...state.seq.steps]; steps[state.rec] = n; const nx = state.rec + 1; set({ rec: nx > 15 ? -1 : nx }); setSeq({ steps }); }
+  if (state.rec >= 0) { const steps = [...state.seq.steps]; steps[state.rec] = n; const nx = state.rec + 1; set({ rec: nx >= state.seq.len ? -1 : nx }); setSeq({ steps }); }
 }
 export function noteOff(n: number) { post({ t: 'off', n }); set({ down: state.down.filter(x => x !== n) }); }
 /** What the device reports for the time between the app and your ears, in ms. */

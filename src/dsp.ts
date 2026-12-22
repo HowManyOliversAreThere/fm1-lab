@@ -1,4 +1,4 @@
-import { ALGS, RATE_BEATS, mk, type Arp, type FxName, type Patch, type Seq } from './patch';
+import { ALGS, RATE_BEATS, mk, newArp, newSeq, type Arp, type FxName, type Patch, type Seq } from './patch';
 
 const TS = 4096, SIN = new Float32Array(TS + 1);
 for (let i = 0; i <= TS; i++) SIN[i] = Math.sin((i / TS) * 2 * Math.PI);
@@ -33,8 +33,8 @@ class Line {
 
 export class Synth {
   p: Patch = mk('init', 1, 0, [{ out: 99 }]);
-  arp: Arp = { on: false, mode: 0, oct: 1, rate: 3, bpm: 110, gate: 60, swing: 50, latch: false };
-  seq: Seq = { playing: false, steps: Array(16).fill(null), rate: 3, bpm: 110, gate: 60, swing: 50 };
+  arp: Arp = newArp();
+  seq: Seq = newSeq(); private bar = 0;
   v = Array.from({ length: 12 }, () => new Voice());
   onStep: (i: number) => void = () => {};
   private clock = 0; private lfoPh = 0; private sh = 0; private lfo = 0; private last = 60; private stack: number[] = [];
@@ -60,7 +60,7 @@ export class Synth {
       case 'on': this.keyOn(m.n, m.v ?? 0.8); break;
       case 'off': this.keyOff(m.n); break;
       case 'arp': { const was = this.arp; this.arp = m.arp; if (was.on !== m.arp.on || (was.latch && !m.arp.latch)) { this.stopCur(); this.held = m.arp.on ? this.held.filter(h => this.phys.has(h.n)) : []; this.ai = -1; } break; }
-      case 'seq': { const was = this.seq.playing; this.seq = m.seq; if (m.seq.playing && !was) { this.si = -1; this.next = this.clock; this.count = 0; } if (!m.seq.playing && was) { this.stopCur(); this.onStep(-1); } break; }
+      case 'seq': { const was = this.seq.playing; this.seq = m.seq; if (m.seq.playing && !was) { this.si = -1; this.bar = 0; this.next = this.clock; this.count = 0; } if (!m.seq.playing && was) { this.stopCur(); this.onStep(-1); } break; }
       case 'panic': this.held = []; this.phys.clear(); this.stack = []; this.cur = -1; for (const v of this.v) v.active = false; break;
     }
   }
@@ -86,7 +86,7 @@ export class Synth {
     } else v = this.v.find(x => !x.active) ?? [...this.v].sort((a, b) => +a.gate - +b.gate || a.age - b.age)[0];
     const fresh = !v.active;
     v.pitch = this.p.glide > 0 ? this.last : n; this.last = n;
-    v.note = n; v.vel = vel; v.gate = true; v.age = ++this.count + this.clock; v.t = 0; v.ps = 0; v.pe = this.p.pit.l[3]; v.active = true; v.gd = false; if (this.p.env?.on) { if (fresh) v.g = 0; } else v.g = 1;
+    v.note = n; v.vel = vel; v.gate = true; v.age = ++this.count + this.clock; v.t = 0; v.ps = 0; v.pe = this.p.pit.l[3]; v.active = true; v.gd = false; if (this.p.env?.on && this.p.env.v === 2) { if (fresh) v.g = 0; } else v.g = 1;
     for (let i = 0; i < 6; i++) { v.st[i] = 0; if (fresh) { v.e[i] = units(this.p.ops[i].l[3]) / 8; v.amp[i] = 0; } if (this.p.oscSync || fresh) v.ph[i] = 0; }
     if (fresh) v.fb1 = v.fb2 = 0;
     if (this.p.lfo.sync) this.lfoPh = 0;
@@ -120,9 +120,11 @@ export class Synth {
     const del = p.lfo.delay ? Math.min(1, Math.max(0, v.t / (p.lfo.delay * 0.03) - 0.5) * 2) : 1;
     const semi = this.lfo * del * (p.lfo.pmd / 99) * (PMS[p.lfo.pms] / 255) * 12 + (v.pe - 50) * 0.96;
     const f0 = 440 * Math.pow(2, (v.pitch + p.transpose - 69 + semi) / 12);
-    if (p.env?.on) {
-      const T = (x: number) => 0.002 + 3 * Math.pow(x / 8, 2.5), E = p.env, tg = !v.gate ? 0 : v.gd ? E.s / 8 : 1;
-      if (v.gate && !v.gd) { v.g += dt / T(E.a); if (v.g >= 1) { v.g = 1; v.gd = true; } } else v.g += (tg - v.g) * (1 - Math.exp((-3 * dt) / T(v.gate ? E.d : E.r)));
+    if (p.env?.on && p.env.v === 2) {
+      // Fitted to V15 by ear and meter: sustain 0% still leaves about a tenth of the level.
+      const E = p.env, T = v.gate ? (v.gd ? 0.005 + (1.2 * E.d) / 100 : 0.005 + 0.6 * Math.pow(E.a / 100, 1.5)) : 0.005 + 1.6 * Math.pow(E.r / 100, 1.3);
+      const tg = v.gate ? 0.1 + 0.9 * Math.pow(E.s / 100, 0.6) : 0;
+      if (v.gate && !v.gd) { v.g += dt / T; if (v.g >= 1) { v.g = 1; v.gd = true; } } else v.g += (tg - v.g) * (1 - Math.exp((-3 * dt) / T));
     } else v.g = 1;
     let alive = false;
     for (let i = 0; i < 6; i++) {
@@ -145,8 +147,8 @@ export class Synth {
     if (this.cur >= 0 && this.clock >= this.offAt) this.stopCur();
     if (this.seq.playing) {
       if (this.clock < this.next) return;
-      this.stopCur(); this.si = (this.si + 1) % this.seq.steps.length; this.onStep(this.si);
-      const L = len(this.seq.bpm, this.seq.rate) * sw(this.seq.swing, this.si), n = this.seq.steps[this.si];
+      this.stopCur(); if (++this.si >= this.seq.len) { this.si = 0; this.bar = (this.bar + 1) % this.seq.chain; } this.onStep(this.si);
+      const L = len(this.seq.bpm, this.seq.rate) * sw(this.seq.swing, this.si), q = this.seq.pats[(this.seq.pat + this.bar) % 16][this.si], n = q === null ? null : q + this.seq.tr;
       if (n !== null) { this.noteOn(n, 0.8); this.cur = n; this.offAt = this.clock + (L * this.seq.gate) / 100; }
       this.next += L;
     } else if (this.arp.on && this.held.length) {

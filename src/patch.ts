@@ -16,15 +16,18 @@ export interface Patch {
   name: string; alg: number; fb: number; ops: Op[];
   lfo: { wave: number; speed: number; delay: number; pmd: number; amd: number; pms: number; sync: boolean };
   pit: { r: number[]; l: number[] }; oscSync: boolean; transpose: number; mono: boolean; glide: number; fx: Fx;
-  /** The FM-1's quick whole-sound envelope, each stage 0-8. */
-  env?: { on: boolean; a: number; d: number; s: number; r: number };
+  /** The FM-1's quick whole-sound envelope, each stage 0-100%. v marks the percent format. */
+  env?: { v: number; on: boolean; a: number; d: number; s: number; r: number };
 }
 export interface Arp { on: boolean; mode: number; oct: number; rate: number; bpm: number; gate: number; swing: number; latch: boolean }
-export interface Seq { playing: boolean; steps: (number | null)[]; rate: number; bpm: number; gate: number; swing: number }
+/** steps is always the current pattern (pats[pat]). */
+export interface Seq { playing: boolean; steps: (number | null)[]; pats: (number | null)[][]; pat: number; chain: number; len: number; tr: number; rate: number; bpm: number; gate: number; swing: number }
 
 export const ARP_MODES = ['Up', 'Down', 'Inclusive', 'Exclusive', 'Random', 'Order', 'Repeat'];
-export const RATES = ['1/4', '1/8', '1/8 triplet', '1/16', '1/32'];
-export const RATE_BEATS = [1, 0.5, 1 / 3, 0.25, 0.125];
+export const RATES = ['1/1', '1/2', '1/4', '1/4T', '1/8', '1/8T', '1/16', '1/16T', '1/32', '1/32T'];
+export const RATE_BEATS = [4, 2, 1, 2 / 3, 0.5, 1 / 3, 0.25, 1 / 6, 0.125, 1 / 12];
+export const newSeq = (): Seq => ({ playing: false, steps: Array(16).fill(null), pats: Array.from({ length: 16 }, () => Array(16).fill(null)), pat: 0, chain: 1, len: 16, tr: 0, rate: 5, bpm: 120, gate: 80, swing: 50 });
+export const newArp = (): Arp => ({ on: false, mode: 0, oct: 1, rate: 2, bpm: 120, gate: 80, swing: 50, latch: false });
 export const WAVES = ['Triangle', 'Saw down', 'Saw up', 'Square', 'Sine', 'Sample & hold'];
 
 /** The 32 classic algorithms: m = [modulator, target] pairs, c = carriers, f = [from, to] feedback. */

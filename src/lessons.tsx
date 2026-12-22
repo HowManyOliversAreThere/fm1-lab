@@ -75,7 +75,7 @@ export const LESSONS: Lesson[] = [
       { label: 'Swell', patch: two('Swell', { out: 66 }, { r: [32, 50, 50, 38], l: [99, 95, 92, 0] }) },
     ],
     tasks: [{ text: 'Make a pluck: fast attack, sustain at 0', ok: s => s.patch.ops[0].r[0] > 85 && s.patch.ops[0].l[2] < 8 && s.patch.ops[0].r[1] > 30 }, { text: 'Make a slow swell with a long tail', ok: s => s.patch.ops[0].r[0] < 42 && s.patch.ops[0].r[3] < 45 }],
-    fm1: <><p>In <b>EDIT</b>, each operator’s page 2 is rates 1–4 and page 3 is levels 1–4.</p><p>There’s also an <b>ENV</b> button: a simple whole-sound ADSR. The manual shows 0–8 for each stage and V15 shows percentages. It’s off until you press ENV, and it’s the quick way to soften or shorten any preset.</p></>,
+    fm1: <><p>In <b>EDIT</b>, each operator’s page 2 is rates 1–4 and page 3 is levels 1–4.</p><p>There’s also an <b>ENV</b> button: a simple whole-sound ADSR in percentages (the printed manual says 0–8). It’s off until you press ENV. With everything at 0% the sound nearly vanishes, so <b>raise Sustain first</b>.</p></>,
     quiz: { q: 'Your pad starts too abruptly. What do you change on the carrier?', o: ['Raise rate 1', 'Lower rate 1', 'Raise level 4'], a: 1, why: 'Rates are speeds. Lowering rate 1 makes the attack slower.' },
   },
   {
@@ -99,7 +99,7 @@ export const LESSONS: Lesson[] = [
     controls: <><P path="ops.1.vel" label="Modulator sensitivity (brightness)" max={7} /><P path="ops.0.vel" label="Carrier sensitivity (volume)" max={7} /></>,
     demos: [{ label: 'Neither', patch: two('No velocity', { out: 82, r: [99, 50, 36, 50], l: [99, 70, 0, 0] }, { r: [97, 35, 28, 50], l: [99, 85, 0, 0] }), riff: 'vel' }, { label: 'Volume only', patch: two('Volume only', { out: 82, r: [99, 50, 36, 50], l: [99, 70, 0, 0] }, { vel: 5, r: [97, 35, 28, 50], l: [99, 85, 0, 0] }), riff: 'vel' }, { label: 'Both', patch: two('Both', { out: 82, vel: 6, r: [99, 50, 36, 50], l: [99, 70, 0, 0] }, { vel: 3, r: [97, 35, 28, 50], l: [99, 85, 0, 0] }), riff: 'vel' }],
     tasks: [{ text: 'Set the modulator to 7 and the carrier to 0: only the tone changes', ok: s => s.patch.ops[1].vel === 7 && s.patch.ops[0].vel === 0 }],
-    fm1: <p>Velocity sensitivity sits on an operator’s sensitivity page in <b>EDIT</b> (page 4). To hear it properly, play the FM-1 from a velocity-sensitive MIDI keyboard over USB-C, Bluetooth or the 3.5 mm MIDI input. MIDI velocity arrived with firmware v15.</p>,
+    fm1: <p>Velocity sensitivity sits on an operator’s sensitivity page in <b>EDIT</b> (page 4). The FM-1’s own keys all play at one velocity, set by <b>Velocity</b> on page 2 of <b>GLO</b>. To play with feeling, drive the FM-1 from a velocity-sensitive MIDI keyboard over USB-C, Bluetooth or the 3.5 mm MIDI input. MIDI velocity arrived with firmware v15.</p>,
     quiz: { q: 'You want hard hits to sound brighter, not just louder. Where does velocity go?', o: ['Carriers', 'Modulators', 'The reverb'], a: 1, why: 'Modulator level is brightness, so velocity there controls tone.' },
   },
   {
@@ -156,15 +156,15 @@ export const LESSONS: Lesson[] = [
     body: <><p>Hold a chord and the <b>arpeggiator</b> plays its notes one at a time, in time. It’s the fastest way to get something musical out of three fingers.</p><p>Short <b>gate</b> is staccato, long gate is smooth. <b>Swing</b> delays every second note. <b>Latch</b> keeps going after you let go.</p></>,
     controls: <ArpPanel />,
     tasks: [{ text: 'Hold a chord with latch on, then let go', ok: s => s.arp.on && s.arp.latch }, { text: 'Spread it over 2 or more octaves with some swing', ok: s => s.arp.on && s.arp.oct > 1 && s.arp.swing > 54 }],
-    fm1: <p>Press <b>ARP</b> and hold a chord. Page 1 is Mode, Octave, Rate and Tempo. Page 2 is Gate, Swing and Latch. The arpeggiator and sequencer can’t run together, so if ARP won’t open, turn SEQ off first.</p>,
+    fm1: <p>Press <b>ARP</b> and hold a chord. Page 1 is Mode, Octave, Rate and Tempo. Page 2 is Gate, Swing, Latch and Sync. The arpeggiator and sequencer can’t run together, so if ARP won’t open, turn SEQ off first.</p>,
     quiz: { q: 'Inclusive or Exclusive: which one repeats the top and bottom notes?', o: ['Inclusive', 'Exclusive'], a: 0, why: 'Both go up and down. Inclusive plays the end notes twice at each turn, and Exclusive doesn’t.' },
   },
   {
     id: 'seq', title: 'Sequencer', gist: 'Sixteen steps in a loop', patch: { ...PRESETS[1] },
     body: <><p>A <b>step sequencer</b> loops a row of slots, each holding a note or a rest. You don’t need to play in time: press Record, then play notes one by one and each drops into the next step.</p><p>Leave gaps. Rests are what turn a string of notes into a groove.</p></>,
     controls: <SeqPanel />,
-    tasks: [{ text: 'Record at least 6 steps', ok: s => s.seq.steps.filter(x => x !== null).length >= 6 }, { text: 'Clear a step or two for rests, then press Play', ok: s => s.seq.playing && s.seq.steps.some(x => x === null) && s.seq.steps.some(x => x !== null) }, { text: 'While it plays, change the feedback or tempo', ok: s => s.seq.playing && (s.seq.bpm !== 110 || s.patch.fb !== 6) }],
-    fm1: <ol><li>Make sure ARP is off, then press <b>SEQ</b>.</li><li>Press <b>REC</b> and play notes. Each fills the next step.</li><li>Press REC again to stop recording, then use <b>PLAY/STOP</b>.</li><li>Hold <b>SAVE</b> to keep it (on v16, choose Pattern).</li></ol>,
+    tasks: [{ text: 'Record at least 6 steps', ok: s => s.seq.steps.filter(x => x !== null).length >= 6 }, { text: 'Clear a step or two for rests, then press Play', ok: s => s.seq.playing && s.seq.steps.some(x => x === null) && s.seq.steps.some(x => x !== null) }, { text: 'While it plays, change the feedback or tempo', ok: s => s.seq.playing && (s.seq.bpm !== 120 || s.patch.fb !== 6) }],
+    fm1: <ol><li>Make sure ARP is off, then press <b>SEQ</b>. It starts running at once, and the white keys light up as the 16 steps.</li><li>Press <b>REC</b> and play notes. Each fills the next step.</li><li>Press REC again to stop recording, then use <b>PLAY/STOP</b>.</li><li>On page 1, <b>Step</b> sets the length and <b>Chain</b> plays several patterns in a row. Page 2 has Voice, Rate, Tempo and Gate. Page 3 has Swing, Sync and Transpose. They’re locked while it’s stopped, so press PLAY to change them.</li><li>Hold <b>SAVE</b> to keep it (on v16, choose Pattern).</li></ol>,
     quiz: { q: 'Do you need good timing to record steps?', o: ['Yes', 'No'], a: 1, why: 'Each note goes to the next step whenever you play it. The tempo comes from the sequencer.' },
   },
   {
