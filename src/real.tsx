@@ -56,7 +56,7 @@ export function Real() {
         else if (m.type === 'snapshot' && m.flash && base) void keep.put(url('save'), new Response(pack(base, m.flash) as BodyInit));
         else if (m.type === 'frame') {
           if (m.lcd && cv.current) { for (let i = 0; i < 57600; i++) { const p = m.lcd[i], r = (p >> 11) * 255 / 31, g = ((p >> 5) & 63) * 255 / 63, b = (p & 31) * 255 / 31; px[i] = 0xff000000 | (b << 16) | (g << 8) | r; } cv.current.getContext('2d')!.putImageData(img, 0, 0); }
-          setLeds(o => { const l = Array.from(m.leds as Float32Array, v => (v > 0.3 ? 1 : 0)); return l.every((v, i) => v === o[i]) ? o : l; });
+          setLeds(o => { const l = Array.from(m.leds as Float32Array, v => (v > 0.05 ? 1 : 0)); return l.every((v, i) => v === o[i]) ? o : l; });
           if (m.playing && m.frames) { const share = m.busy / ((m.quanta * m.frames * 1000) / c.sampleRate); late.current = late.current * 0.97 + share * 0.03; if (late.current > 0.95) setSlow(true); }
         }
       };

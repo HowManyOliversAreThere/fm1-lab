@@ -5,8 +5,8 @@ export const Guide = () => <article><h1>FM-1 guide</h1>
   <div className="prose"><p>What each control does and where settings live, from M-VAVE’s manual and community guides. Firmware v16 (October 2026) moved a few things, which are marked below. The last GLO page shows your version.</p></div>
   <h2>I want it to…</h2>
   <T rows={[
-    ['Sound softer or duller', 'EDIT, choose a modulator, page 4, lower its output level.'], ['Sound more like a bell', 'EDIT, modulator, page 3, add some Freq Fine.'], ['Fade in slowly', 'ENV, raise Attack. Or EDIT, carrier, page 1, lower Rate 1.'],
-    ['Ring on after I let go', 'ENV, raise Release. Or EDIT, carrier, page 1, lower Rate 4.'], ['Be thicker', 'EDIT, page 3, set Detune apart on two carriers. Or turn on chorus.'], ['Wobble', 'LFO, raise PMD with Pitch Sens above 0.'],
+    ['Sound softer or duller', 'EDIT, choose a modulator, page 1, lower Out Level.'], ['Sound more like a bell', 'EDIT, modulator, page 1, add some Freq Fine.'], ['Fade in slowly', 'ENV, raise Attack. Or EDIT, carrier, page 2, lower Rate 1.'],
+    ['Ring on after I let go', 'ENV, raise Release. Or EDIT, carrier, page 2, lower Rate 4.'], ['Be thicker', 'EDIT, page 1, set Detune apart on two carriers. Or turn on chorus.'], ['Wobble', 'LFO, raise PMD with Pitch Sens above 0.'],
     ['Be grittier', 'EDIT, GLO, raise Feedback.'], ['Go back to normal pitch', 'Press OCT− and OCT+ together.'], ['Stop a stuck note', 'On v16, hold PLAY/STOP.'],
   ]} />
   <h2>Left side</h2>
@@ -18,7 +18,8 @@ export const Guide = () => <article><h1>FM-1 guide</h1>
     ['HOME', 'Back to the oscilloscope. Hold for Bluetooth.'], ['SAVE', 'Hold to save. On v16 you choose ALL, Globe, Preset or Pattern.'], ['ARP and SEQ', 'One at a time: turn one off to open the other.'], ['PLAY/STOP and REC', 'Run and record the sequencer.'],
   ]} />
   <h2>Pages inside EDIT, for each operator</h2>
-  <T rows={[['Page 1', 'Envelope rates 1–4. Higher is faster.'], ['Page 2', 'Envelope levels 1–4.'], ['Page 3', 'Detune, Freq Coarse, Freq Fine, Osc Mode.'], ['Page 4', 'Sensitivities and output level.'], ['Pages 5 and 6', 'Keyboard scaling: how level and speed change up and down the keys.']]} />
+  <p className="hint">This is the order in firmware V15. The printed manual lists them differently.</p>
+  <T rows={[['Page 1', 'Detune, Freq Coarse, Freq Fine, Out Level.'], ['Page 2', 'Envelope rates 1–4. Higher is faster.'], ['Page 3', 'Envelope levels 1–4.'], ['Page 4', 'LFO and velocity sensitivity, Osc Mode.'], ['Pages 5 and 6', 'Keyboard scaling: how level and speed change up and down the keys.']]} />
   <h2>Changes in v16</h2>
   <ul><li>20 voices shared by 8 parts, up from 12 voices and one part.</li><li>Sequences up to 64 steps, with ratchets and an arrangement grid.</li><li>Effects live in a shared library of 128 instead of inside each preset.</li><li>Presets and whole banks can be exported.</li></ul>
   <h2>How this app differs from the hardware</h2>

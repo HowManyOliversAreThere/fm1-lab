@@ -47,7 +47,7 @@ export const LESSONS: Lesson[] = [
     controls: <><Two /><P path="ops.1.out" label={<>Modulator level (brightness)</>} /><P path="ops.0.out" label="Carrier level (volume)" /></>,
     demos: [{ label: 'No modulation', patch: two('Two operators', { out: 0 }) }, { label: 'A little', patch: two('Two operators', { out: 68 }) }, { label: 'A lot', patch: two('Two operators', { out: 90 }) }],
     tasks: [{ text: 'Turn the modulator past 75 and watch the yellow peaks multiply', ok: s => s.patch.ops[1].out > 75 }, { text: 'Turn the carrier down to 0. The modulator is still running, but you hear nothing', ok: s => s.patch.ops[0].out < 3 && s.patch.ops[1].out > 20 }],
-    fm1: <ol><li>Press <b>EDIT</b>. The labelled keys start blinking.</li><li>Press the <b>OP2</b> key, then turn <b>SELECT</b> to the page with output level (page 4 of 6).</li><li>Turn the knob under output level while holding a note.</li></ol>,
+    fm1: <ol><li>Press <b>EDIT</b>. The labelled keys start blinking.</li><li>Press the <b>OP2</b> key, which opens page 1 of 6.</li><li>Turn <b>KNOB4</b> (Out Level) while holding a note.</li></ol>,
     quiz: { q: 'You want a preset to sound less harsh. What do you turn down?', o: ['A carrier’s level', 'A modulator’s level', 'The master volume'], a: 1, why: 'Modulator level sets brightness. Carrier level only sets volume.' },
   },
   {
@@ -61,7 +61,7 @@ export const LESSONS: Lesson[] = [
       { label: '×3.5 bell', patch: two('Ratio 3.5', { out: 78, coarse: 3, fine: 17 }, { r: [96, 34, 24, 34], l: [99, 70, 0, 0] }) }, { label: '×14 tine', patch: two('Ratio 14', { out: 62, coarse: 14 }, { r: [96, 34, 24, 40], l: [99, 70, 0, 0] }) },
     ],
     tasks: [{ text: 'Set ×2: every second harmonic vanishes', ok: s => Math.abs(opRatio(s.patch.ops[1]) - 2) < 0.01 }, { text: 'Find a clangy ratio between whole numbers', ok: s => { const r = opRatio(s.patch.ops[1]) % 1; return r > 0.15 && r < 0.85 && s.patch.ops[1].coarse > 0; } }],
-    fm1: <p>In <b>EDIT</b>, pick an operator and turn <b>SELECT</b> to page 3. Its knobs are Detune, Freq Coarse, Freq Fine and Osc Mode. <b>Osc Mode</b> can switch from Ratio to Fixed, which ignores the key you play and suits drums.</p>,
+    fm1: <p>In <b>EDIT</b>, pick an operator. Page 1 has Detune, Freq Coarse, Freq Fine and Out Level. On page 4, <b>Osc Mode</b> can switch from Ratio to Fixed, which ignores the key you play and suits drums.</p>,
     quiz: { q: 'Which modulator ratio gives a bell?', o: ['×1', '×2', '×3.5'], a: 2, why: 'In-between ratios produce frequencies that don’t line up with the note’s harmonics, which is how struck metal behaves.' },
   },
   {
@@ -75,7 +75,7 @@ export const LESSONS: Lesson[] = [
       { label: 'Swell', patch: two('Swell', { out: 66 }, { r: [32, 50, 50, 38], l: [99, 95, 92, 0] }) },
     ],
     tasks: [{ text: 'Make a pluck: fast attack, sustain at 0', ok: s => s.patch.ops[0].r[0] > 85 && s.patch.ops[0].l[2] < 8 && s.patch.ops[0].r[1] > 30 }, { text: 'Make a slow swell with a long tail', ok: s => s.patch.ops[0].r[0] < 42 && s.patch.ops[0].r[3] < 45 }],
-    fm1: <><p>In <b>EDIT</b>, each operator’s page 1 is rates 1–4 and page 2 is levels 1–4.</p><p>There’s also an <b>ENV</b> button: a simple whole-sound ADSR where each stage runs 0–8. It’s off until you press ENV, and it’s the quick way to soften or shorten any preset.</p></>,
+    fm1: <><p>In <b>EDIT</b>, each operator’s page 2 is rates 1–4 and page 3 is levels 1–4.</p><p>There’s also an <b>ENV</b> button: a simple whole-sound ADSR. The manual shows 0–8 for each stage and V15 shows percentages. It’s off until you press ENV, and it’s the quick way to soften or shorten any preset.</p></>,
     quiz: { q: 'Your pad starts too abruptly. What do you change on the carrier?', o: ['Raise rate 1', 'Lower rate 1', 'Raise level 4'], a: 1, why: 'Rates are speeds. Lowering rate 1 makes the attack slower.' },
   },
   {
@@ -89,7 +89,7 @@ export const LESSONS: Lesson[] = [
       { label: 'Brass bloom', patch: two('Bloom', { out: 80, r: [52, 40, 40, 60], l: [99, 85, 82, 0] }, { r: [70, 50, 50, 62], l: [99, 94, 92, 0] }) },
     ],
     tasks: [{ text: 'Make the brightness vanish almost at once (rate 2 above 70, level 2 below 30)', ok: s => s.patch.ops[1].r[1] > 70 && s.patch.ops[1].l[1] < 30 }, { text: 'Make it open slowly like brass (rate 1 below 55, sustain above 60)', ok: s => s.patch.ops[1].r[0] < 55 && s.patch.ops[1].l[2] > 60 }],
-    fm1: <p>Try this on a factory electric piano: <b>EDIT</b>, then <b>OP2</b>, and raise rate 2 on page 1. The ping gets shorter while the note stays the same length. Long-press an operator key to mute it and hear what it contributes.</p>,
+    fm1: <p>Try this on a factory electric piano: <b>EDIT</b>, then <b>OP2</b>, and raise rate 2 on page 2. The ping gets shorter while the note stays the same length. Long-press an operator key to mute it and hear what it contributes.</p>,
     quiz: { q: 'What makes an FM note sound struck?', o: ['A modulator that fades quickly', 'A louder carrier', 'More reverb'], a: 0, why: 'A burst of brightness that dies away mimics a hammer or pick.' },
   },
   {
@@ -139,7 +139,7 @@ export const LESSONS: Lesson[] = [
     body: <><p><b>Poly</b> plays many notes at once, for chords. <b>Mono</b> plays one at a time, and overlapping notes run into each other without restarting the envelope, which is what you want for leads and basses.</p><p><b>Glide</b> (portamento) slides the pitch between notes. <b>Detune</b> nudges operators slightly apart so they drift against each other and sound thicker.</p></>,
     controls: <><Voice /><P path="glide" label="Glide" /><P path="ops.0.detune" label="Operator 1 detune" max={14} show={v => (v - 7 > 0 ? '+' : '') + (v - 7)} /><P path="ops.2.detune" label="Operator 3 detune" max={14} show={v => (v - 7 > 0 ? '+' : '') + (v - 7)} /></>,
     tasks: [{ text: 'In mono with glide above 50, hold one key and tap another', ok: s => s.patch.mono && s.patch.glide > 50 && s.down.length > 1 }, { text: 'Set the detunes at least 8 apart', ok: s => Math.abs(s.patch.ops[0].detune - s.patch.ops[2].detune) >= 8 }],
-    fm1: <p>In <b>EDIT</b>, the <b>MONO</b> and <b>POLY</b> keys switch modes. Launch firmware gives 12 voices and v15 added glide. Firmware v16 shares 20 voices across 8 parts, each with its own preset. Detune runs 0–14 on the FM-1, and 7 is the centre.</p>,
+    fm1: <p>In <b>EDIT</b>, the <b>MONO</b> and <b>POLY</b> keys switch modes. Launch firmware gives 12 voices and v15 added glide. Firmware v16 shares 20 voices across 8 parts, each with its own preset. Detune is on an operator’s page 1, and 0 is in tune.</p>,
     quiz: { q: 'Which mode for a slidey bassline?', o: ['Poly', 'Mono with glide'], a: 1, why: 'Mono lets each note slide into the next instead of overlapping.' },
   },
   {
