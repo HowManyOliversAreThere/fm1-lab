@@ -53,7 +53,8 @@ function OpPanel({ i }: { i: number }) {
 }
 const save = (d: BlobPart, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d], { type: 'application/octet-stream' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const KEY = 'fm1lab.mine';
-const load = (): Patch[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } };
+export const storeMine = (m: Patch[]) => { try { localStorage.setItem(KEY, JSON.stringify(m)); return true; } catch { return false; } };
+export const load = (): Patch[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } };
 export function Lab() {
   const p = useStore(s => s.patch), midi = useStore(s => s.midi), [tab, setTab] = useState('OP'), [op, setOp] = useState(0), [mine, setMine] = useState<Patch[]>(load), [msg, setMsg] = useState(''), file = useRef<HTMLInputElement>(null);
   const store = (m: Patch[]) => { setMine(m); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { setMsg('This browser won’t keep saved sounds. Export them instead.'); } };

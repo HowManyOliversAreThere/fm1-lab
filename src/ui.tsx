@@ -102,7 +102,8 @@ export function EnvGraph({ op, tone }: { op: Op; tone: 'c' | 'm' }) {
 }
 
 const BLACK = [1, 3, 6, 8, 10], CODE = 'KeyA KeyW KeyS KeyE KeyD KeyF KeyT KeyG KeyY KeyH KeyU KeyJ KeyK KeyO KeyL KeyP Semicolon'.split(' ');
-export function Keyboard() {
+/** With fm, shows the FM-1's own 27 keys (F to G) and lets EDIT mode use the labelled ones. */
+export function Keyboard({ fm }: { fm?: { labels: Record<number, string>; lit: (k: number) => boolean; hint?: number; pick: (k: number) => boolean; release: () => void } }) {
   const down = useStore(s => s.down), oct = useStore(s => s.octave), ref = useRef<HTMLDivElement>(null), ptr = useRef(new Map<number, number>());
   const [wide, setWide] = React.useState(innerWidth > 720);
   useEffect(() => { const f = () => setWide(innerWidth > 720); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
@@ -112,15 +113,15 @@ export function Keyboard() {
     const ku = (e: KeyboardEvent) => { const n = held.get(e.code); if (n !== undefined) { held.delete(e.code); noteOff(n); } };
     addEventListener('keydown', kd); addEventListener('keyup', ku); return () => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); };
   }, []);
-  const base = 60 + oct * 12, whites = wide ? 16 : 10, keys: { n: number; b: boolean; w: number }[] = [];
+  const base = (fm ? 53 : 60) + oct * 12, whites = fm || wide ? 16 : 10, keys: { n: number; b: boolean; w: number }[] = [];
   for (let n = base, w = 0; w < whites || BLACK.includes(n % 12); n++) { const b = BLACK.includes(n % 12); keys.push({ n, b, w }); if (!b) w++; if (w >= whites && !BLACK.includes((n + 1) % 12)) break; if (w >= whites) break; }
   const at = (e: React.PointerEvent) => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-n]') as HTMLElement | null; if (!el || !ref.current!.contains(el)) return null; const r = el.getBoundingClientRect(); return { n: +el.dataset.n!, v: 0.35 + 0.65 * Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; };
-  const go = (e: React.PointerEvent) => { const k = at(e), was = ptr.current.get(e.pointerId); if (k?.n === was) return; if (was !== undefined) noteOff(was); if (k) { ptr.current.set(e.pointerId, k.n); noteOn(k.n, k.v); } else ptr.current.delete(e.pointerId); };
-  const up = (e: React.PointerEvent) => { const n = ptr.current.get(e.pointerId); if (n !== undefined) { ptr.current.delete(e.pointerId); noteOff(n); } };
-  return <div className="kbd">
-    <div className="oct"><button onClick={() => setOctave(oct - 1)} disabled={oct <= -3} aria-label="Octave down">OCT−</button><button onClick={() => setOctave(oct + 1)} disabled={oct >= 3} aria-label="Octave up">OCT+</button></div>
+  const go = (e: React.PointerEvent) => { const k = at(e), was = ptr.current.get(e.pointerId); if (k?.n === was) return; if (was !== undefined) noteOff(was); if (k) { if (fm && was === undefined && e.type === 'pointerdown' && fm.pick(k.n - base)) return; ptr.current.set(e.pointerId, k.n); noteOn(k.n, k.v); } else ptr.current.delete(e.pointerId); };
+  const up = (e: React.PointerEvent) => { fm?.release(); const n = ptr.current.get(e.pointerId); if (n !== undefined) { ptr.current.delete(e.pointerId); noteOff(n); } };
+  return <div className={fm ? 'kbd fmk' : 'kbd'}>
+    {!fm && <div className="oct"><button onClick={() => setOctave(oct - 1)} disabled={oct <= -3} aria-label="Octave down">OCT−</button><button onClick={() => setOctave(oct + 1)} disabled={oct >= 3} aria-label="Octave up">OCT+</button></div>}
     <div className="keys" ref={ref} onPointerDown={e => { e.preventDefault(); void start(); try { (e.target as Element).releasePointerCapture(e.pointerId); } catch { /* not captured */ } go(e); }} onPointerMove={e => { if (ptr.current.has(e.pointerId)) go(e); }} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onContextMenu={e => e.preventDefault()}>
-      {keys.map(k => <div key={k.n} data-n={k.n} className={(k.b ? 'bk' : 'wk') + (down.includes(k.n) ? ' dn' : '')} style={{ left: `${((k.w - (k.b ? 0.31 : 0)) / whites) * 100}%`, width: `${((k.b ? 0.62 : 1) / whites) * 100}%` }}>{k.n % 12 === 0 && <span>C{k.n / 12 - 1}</span>}</div>)}
+      {keys.map(k => <div key={k.n} data-n={k.n} className={(k.b ? 'bk' : 'wk') + (down.includes(k.n) ? ' dn' : '') + (fm?.lit(k.n - base) ? ' lit' : '') + (fm?.hint === k.n - base ? ' hint' : '')} style={{ left: `${((k.w - (k.b ? 0.31 : 0)) / whites) * 100}%`, width: `${((k.b ? 0.62 : 1) / whites) * 100}%` }}>{fm?.labels[k.n - base] && <em>{fm.labels[k.n - base]}</em>}{k.n % 12 === 0 && <span>C{k.n / 12 - 1}</span>}</div>)}
     </div>
   </div>;
 }

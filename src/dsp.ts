@@ -21,7 +21,7 @@ const CTL = 16;
 class Voice {
   note = 0; vel = 1; gate = false; active = false; age = 0; pitch = 60; t = 0;
   ph = new Float64Array(6); inc = new Float64Array(6); e = new Float32Array(6); st = new Uint8Array(6);
-  amp = new Float32Array(6); d = new Float32Array(6); o = new Float32Array(6); out = new Float32Array(6); fb1 = 0; fb2 = 0; pe = 50; ps = 0;
+  amp = new Float32Array(6); d = new Float32Array(6); o = new Float32Array(6); out = new Float32Array(6); fb1 = 0; fb2 = 0; pe = 50; ps = 0; g = 1; gd = false;
 }
 
 class Line {
@@ -86,7 +86,7 @@ export class Synth {
     } else v = this.v.find(x => !x.active) ?? [...this.v].sort((a, b) => +a.gate - +b.gate || a.age - b.age)[0];
     const fresh = !v.active;
     v.pitch = this.p.glide > 0 ? this.last : n; this.last = n;
-    v.note = n; v.vel = vel; v.gate = true; v.age = ++this.count + this.clock; v.t = 0; v.ps = 0; v.pe = this.p.pit.l[3]; v.active = true;
+    v.note = n; v.vel = vel; v.gate = true; v.age = ++this.count + this.clock; v.t = 0; v.ps = 0; v.pe = this.p.pit.l[3]; v.active = true; v.gd = false; if (this.p.env?.on) { if (fresh) v.g = 0; } else v.g = 1;
     for (let i = 0; i < 6; i++) { v.st[i] = 0; if (fresh) { v.e[i] = units(this.p.ops[i].l[3]) / 8; v.amp[i] = 0; } if (this.p.oscSync || fresh) v.ph[i] = 0; }
     if (fresh) v.fb1 = v.fb2 = 0;
     if (this.p.lfo.sync) this.lfoPh = 0;
@@ -120,6 +120,10 @@ export class Synth {
     const del = p.lfo.delay ? Math.min(1, Math.max(0, v.t / (p.lfo.delay * 0.03) - 0.5) * 2) : 1;
     const semi = this.lfo * del * (p.lfo.pmd / 99) * (PMS[p.lfo.pms] / 255) * 12 + (v.pe - 50) * 0.96;
     const f0 = 440 * Math.pow(2, (v.pitch + p.transpose - 69 + semi) / 12);
+    if (p.env?.on) {
+      const T = (x: number) => 0.002 + 3 * Math.pow(x / 8, 2.5), E = p.env, tg = !v.gate ? 0 : v.gd ? E.s / 8 : 1;
+      if (v.gate && !v.gd) { v.g += dt / T(E.a); if (v.g >= 1) { v.g = 1; v.gd = true; } } else v.g += (tg - v.g) * (1 - Math.exp((-3 * dt) / T(v.gate ? E.d : E.r)));
+    } else v.g = 1;
     let alive = false;
     for (let i = 0; i < 6; i++) {
       const o = p.ops[i], tgt = units(o.l[v.st[i]]) / 8;
@@ -133,7 +137,7 @@ export class Synth {
       const hz = o.fixed ? Math.pow(10, (o.coarse & 3) + o.fine / 100) * Math.pow(2, semi / 12) : f0 * (o.coarse || 0.5) * (1 + o.fine / 100);
       v.inc[i] = Math.min(0.49, (hz * Math.pow(2, ((o.detune - 7) * 1.2) / 1200)) / this.sr);
     }
-    if (!alive) v.active = false;
+    if (!alive || (!v.gate && v.g < 0.001)) v.active = false;
   }
   private tick() {
     const len = (bpm: number, rate: number) => (this.sr * 60 * RATE_BEATS[rate]) / bpm;
@@ -190,7 +194,7 @@ export class Synth {
             if (this.isC[i]) mix += y;
           }
           v.fb2 = v.fb1; v.fb1 = out[this.fbF];
-          L[s + k] += mix * 0.17;
+          L[s + k] += mix * 0.17 * v.g;
         }
       }
       this.clock += n;

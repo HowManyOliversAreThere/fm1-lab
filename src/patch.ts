@@ -16,6 +16,8 @@ export interface Patch {
   name: string; alg: number; fb: number; ops: Op[];
   lfo: { wave: number; speed: number; delay: number; pmd: number; amd: number; pms: number; sync: boolean };
   pit: { r: number[]; l: number[] }; oscSync: boolean; transpose: number; mono: boolean; glide: number; fx: Fx;
+  /** The FM-1's quick whole-sound envelope, each stage 0-8. */
+  env?: { on: boolean; a: number; d: number; s: number; r: number };
 }
 export interface Arp { on: boolean; mode: number; oct: number; rate: number; bpm: number; gate: number; swing: number; latch: boolean }
 export interface Seq { playing: boolean; steps: (number | null)[]; rate: number; bpm: number; gate: number; swing: number }

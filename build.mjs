@@ -8,10 +8,12 @@ const js = standalone => esbuild.build({
   define: { __WORKLET__: JSON.stringify(worklet), __STANDALONE__: String(standalone), 'process.env.NODE_ENV': '"production"' },
 }).then(r => r.outputFiles[0].text);
 const css = (await esbuild.build({ entryPoints: ['src/style.css'], bundle: true, minify: true, write: false, loader: { '.woff': 'dataurl' } })).outputFiles[0].text;
-const app = await js(false), html = readFileSync('index.html', 'utf8');
-writeFileSync('app.js', app); writeFileSync('style.css', css);
-const hash = createHash('sha256').update(app + css + html + readFileSync('manifest.webmanifest')).digest('hex').slice(0, 10);
-writeFileSync('sw.js', readFileSync('src/sw.js', 'utf8').replace('__HASH__', hash));
+const raw = await js(false), html = readFileSync('index.html', 'utf8');
+const hash = createHash('sha256').update(raw + css + html + readFileSync('manifest.webmanifest')).digest('hex').slice(0, 10);
+const stamp = t => t.replace('@@VERSION@@', hash).replace('@@BUILT@@', new Date().toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' }));
+const app = stamp(raw);
+writeFileSync('app.js', app); writeFileSync('style.css', css); writeFileSync('version.json', JSON.stringify({ version: hash }));
+writeFileSync('sw.js', readFileSync('src/sw.js', 'utf8').replaceAll('__HASH__', hash));
 const ENDJS = (await js(true)).replace(/<\/script/gi, '<\\/script');
 // Everything in one file, as a backup that needs no server.
 const one = html.replace(/<link rel="(manifest|icon|apple-touch-icon)".*\n/g, '').replace('<link rel="stylesheet" href="./style.css">', () => `<style>${css}</style>`)

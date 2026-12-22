@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { LESSONS, LessonView, EarGame } from './lessons';
 import { Lab } from './panels';
 import { Guide } from './guide';
+import { Fm1 } from './fm1';
+import { Version } from './update';
 import { AlgoDiagram, Keyboard, Scope } from './ui';
 import { panic, state, useStore } from './audio';
 declare const __STANDALONE__: boolean;
@@ -30,12 +32,13 @@ function App() {
   const installed = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
   const full = (id: string) => done.includes(id) && LESSONS.find(l => l.id === id)!.tasks.every((_, i) => done.includes(`${id}.${i}`));
   return <>
-    <nav aria-label="Main">{[['', 'Learn'], ['lab', 'Lab'], ['ears', 'Ears'], ['guide', 'FM-1 guide']].map(([h, t]) => <a key={h} href={'#' + h} aria-current={hash === h || (h === '' && li >= 0) ? 'page' : undefined}>{t}</a>)}<button onClick={panic} aria-label="Stop all sound">Stop</button></nav>
+    <nav aria-label="Main">{[['', 'Learn'], ['fm1', 'FM-1'], ['lab', 'Lab'], ['ears', 'Ears'], ['guide', 'Guide']].map(([h, t]) => <a key={h} href={'#' + h} aria-current={hash.split('/')[0] === h || (h === '' && li >= 0) ? 'page' : undefined}>{t}</a>)}<button onClick={panic} aria-label="Stop all sound">Stop</button></nav>
     {playing && <div className="screen"><Scope /></div>}
-    <main className={playing ? 'live' : ''}>
-      {li >= 0 ? <LessonView l={LESSONS[li]} n={li} done={done} mark={mark} next={() => { location.hash = LESSONS[li + 1]?.id ?? 'ears'; }} /> : hash === 'lab' ? <Lab /> : hash === 'ears' ? <EarGame /> : hash === 'guide' ? <Guide /> :
-        <article><div className="hero"><div><h1>Learn your FM-1 by ear</h1><p>Fourteen short lessons on how synths work, each with a sound to play with and the matching buttons on the M-VAVE FM-1.</p></div><AlgoDiagram alg={patch.alg} ops={patch.ops} /></div>
+    <main className={playing || hash.startsWith('fm1') ? 'live' : ''}>
+      {li >= 0 ? <LessonView l={LESSONS[li]} n={li} done={done} mark={mark} next={() => { location.hash = LESSONS[li + 1]?.id ?? 'ears'; }} /> : hash.startsWith('fm1') ? <Fm1 guide={hash.split('/')[1]} /> : hash === 'lab' ? <Lab /> : hash === 'ears' ? <EarGame /> : hash === 'guide' ? <Guide /> :
+        <article><div className="hero"><div><h1>Learn your FM-1 by ear</h1><p>Fourteen short lessons on how synths work, each with sounds to play with and a guided run on an M-VAVE FM-1 simulator.</p></div><AlgoDiagram alg={patch.alg} ops={patch.ops} /></div>
           <p className={'off ' + off} role="status">{off === 'ready' ? 'Ready offline. You can switch to flight mode.' : off === 'saving' ? 'Saving for offline use. Stay connected for a moment.' : 'Not saved for offline use in this browser. Reload while connected, or try Safari or Chrome.'}</p>
+          <Version />
           {inst && <button className="next" onClick={() => { inst.prompt(); setInst(null); }}>Install the app</button>}
           {!installed && !inst && !__STANDALONE__ && <p className="hint">To install: on iPhone, tap Share, then Add to Home Screen. On Android, open the browser menu and tap Install app. Then open it once from the new icon while you’re still connected.</p>}
           <ol className="list">{LESSONS.map(l => <li key={l.id}><a href={'#' + l.id}><b>{l.title}</b><span>{l.gist}</span>{full(l.id) ? <em>Done</em> : done.some(d => d.startsWith(l.id)) ? <em>Started</em> : null}</a></li>)}</ol>

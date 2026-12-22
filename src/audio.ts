@@ -15,18 +15,20 @@ const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach(f 
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const useStore = <T,>(sel: (s: State) => T): T => useSyncExternalStore(sub, () => sel(state));
 
-let ctx: AudioContext | null = null, post: (m: any) => void = () => {}, starting: Promise<void> | null = null;
+let ctx: AudioContext | null = null, post: (m: any) => void = () => {}, starting: Promise<void> | null = null, ready = false;
 export let analyser: AnalyserNode | null = null;
+let vol: GainNode | null = null, volume = 1;
+export const setVolume = (v: number) => { volume = v; if (vol) vol.gain.value = v; };
 
 /** Must first be called from a tap: browsers keep audio off until then. */
 export function start(): Promise<void> {
   if (ctx) { if (ctx.state !== 'running') void ctx.resume(); return starting!; }
   try { (navigator as any).audioSession.type = 'playback'; } catch { /* older browsers */ }
   const C = window.AudioContext ?? (window as any).webkitAudioContext;
-  const c: AudioContext = ctx = new C({ latencyHint: 'interactive' });
+  const c: AudioContext = ctx = new C({ latencyHint: 0 });
   void c.resume();
   c.onstatechange = () => set({ running: c.state === 'running' });
-  const an = analyser = c.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0.6; an.connect(c.destination);
+  const an = analyser = c.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0.6; vol = c.createGain(); vol.gain.value = volume; an.connect(vol); vol.connect(c.destination);
   const onStep = (i: number) => set({ step: i });
   starting = (async () => {
     try {
@@ -40,7 +42,7 @@ export function start(): Promise<void> {
       n.connect(an); (window as any).__node = n; post = m => s.handle(m);
     }
     post({ t: 'patch', patch: state.patch }); post({ t: 'arp', arp: state.arp }); post({ t: 'seq', seq: state.seq });
-    set({ running: c.state === 'running' });
+    ready = true; set({ running: c.state === 'running' });
   })();
   return starting;
 }
@@ -55,11 +57,14 @@ export const setSeq = (a: Partial<Seq>) => { const seq = { ...state.seq, ...a };
 export const setOctave = (octave: number) => set({ octave: Math.max(-3, Math.min(3, octave)) });
 export const setRec = (rec: number) => set({ rec });
 export function noteOn(n: number, v = 0.8) {
-  void start().then(() => { if (state.down.includes(n)) post({ t: 'on', n, v }); });
+  // Send the note before touching the screen, so drawing never delays the sound.
+  if (ready && ctx?.state === 'running') post({ t: 'on', n, v }); else void start().then(() => { if (state.down.includes(n)) post({ t: 'on', n, v }); });
   if (!state.down.includes(n)) set({ down: [...state.down, n] });
   if (state.rec >= 0) { const steps = [...state.seq.steps]; steps[state.rec] = n; const nx = state.rec + 1; set({ rec: nx > 15 ? -1 : nx }); setSeq({ steps }); }
 }
-export function noteOff(n: number) { set({ down: state.down.filter(x => x !== n) }); post({ t: 'off', n }); }
+export function noteOff(n: number) { post({ t: 'off', n }); set({ down: state.down.filter(x => x !== n) }); }
+/** What the device reports for the time between the app and your ears, in ms. */
+export const delay = () => { const c = ctx as any; return c && ready ? Math.round(((c.baseLatency || 0) + (c.outputLatency || 0)) * 1000) : null; };
 let timers: number[] = [];
 export function stopRiff() { timers.forEach(clearTimeout); timers = []; [...state.down].forEach(noteOff); }
 export function panic() { stopRiff(); setSeq({ playing: false }); setArp({ on: false, latch: false }); setRec(-1); post({ t: 'panic' }); }

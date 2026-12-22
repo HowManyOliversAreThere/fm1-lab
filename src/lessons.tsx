@@ -194,7 +194,7 @@ export function LessonView({ l, n, done, mark, next }: { l: Lesson; n: number; d
     </section>
     <h2>Try this</h2>
     <ul className="tasks">{l.tasks.map((t, i) => <li key={i} className={done.includes(`${l.id}.${i}`) ? 'ok' : ''}>{t.text}{done.includes(`${l.id}.${i}`) && <span className="sr"> (done)</span>}</li>)}</ul>
-    <section className="unit"><h2>On your FM-1</h2>{l.fm1}</section>
+    <section className="unit"><h2>On your FM-1</h2>{l.fm1}<a className="next cta" href={`#fm1/${l.id}`}>Try it on the FM-1</a></section>
     <h2>Quick check</h2><p>{l.quiz.q}</p>
     <div className="quiz">{l.quiz.o.map((o, i) => <button key={o} className={ans < 0 ? '' : i === l.quiz.a ? 'right' : i === ans ? 'wrong' : ''} onClick={() => { setAns(i); if (i === l.quiz.a) mark(l.id); }}>{o}</button>)}</div>
     <p role="status">{ans >= 0 && <><b>{ans === l.quiz.a ? 'Right.' : 'Not quite.'}</b> {l.quiz.why}</>}</p>
